@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-android</TargetFramework><SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><RootNamespace>OverPuzzle.Shell</RootNamespace>
+    <ApplicationId>com.overpuzzle.game</ApplicationId><ApplicationTitle>OverPuzzle</ApplicationTitle><ApplicationVersion>1</ApplicationVersion><ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat><RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
+    <EmbeddedResource Include="../../build/web.zip" LogicalName="web.zip" />
+  </ItemGroup>
+</Project>

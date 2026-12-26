@@ -20,6 +20,6 @@
 <div id="fade"></div>
 <div id="blazor-error-ui" hidden></div>
 <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('service-worker.js');</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname !== 'overpuzzle.example') navigator.serviceWorker.register('service-worker.js');</script>
 </body>
 </html>

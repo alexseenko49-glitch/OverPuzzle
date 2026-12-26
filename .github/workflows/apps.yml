@@ -1,0 +1,71 @@
+name: Собрать .exe и .apk
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Версия для страницы Releases, например 1.0.0", required: false }
+permissions: { contents: write }
+concurrency: { group: apps, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test tests/OverPuzzle.Tests
+      - run: dotnet publish src/OverPuzzle.Web -c Release -o publish
+      - run: find publish/wwwroot \( -name '*.br' -o -name '*.gz' \) -delete && mkdir -p build && cd publish/wwwroot && zip -qr ../../build/web.zip .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: build/web.zip }
+  windows:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: build }
+      - run: dotnet publish src/OverPuzzle.Windows -c Release -o out
+      - name: Запустить и сыграть первый ход
+        shell: pwsh
+        run: |
+          $p = Start-Process out/OverPuzzle.exe -ArgumentList '--test',"$pwd/windows.png" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Игра не ответила за 3 минуты' }
+          Get-Content windows.png.txt; if ($p.ExitCode -ne 0) { throw "Код $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows, path: "out/OverPuzzle.exe\nwindows.png*" }
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: build }
+      - run: dotnet workload install android
+      - run: dotnet build src/OverPuzzle.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=true
+      - run: dotnet publish src/OverPuzzle.Android -c Release -o out && cp out/*-Signed.apk OverPuzzle.apk && ls -la OverPuzzle.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Запустить на эмуляторе и сыграть первый ход
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, script: bash tests/android.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: "OverPuzzle.apk\nandroid.png\nandroid.log" }
+  release:
+    needs: [windows, android]
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: gh release create "v${{ inputs.version }}" windows/out/OverPuzzle.exe android/OverPuzzle.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OverPuzzle ${{ inputs.version }}" --notes "Windows 10/11 (64 бита): OverPuzzle.exe. Телефон Android 7 и новее: OverPuzzle.apk."
+        env: { GH_TOKEN: "${{ github.token }}" }
