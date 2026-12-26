@@ -1,0 +1,11 @@
+@inherits PuzzleBase
+<p class="ptext">Письмо зашифровано: каждую букву сдвинули по алфавиту на одно и то же число. Верни их назад, чтобы получились настоящие шахматные ходы.</p>
+<div class="term big @Fx("")">@Riddles.Shift(Riddles.Caesar, _k)</div>
+<p class="pnote">сдвиг</p>
+<div class="prow"><button class="pbtn" @onclick="() => Turn(25)">◀</button><b class="kshift">@_k</b><button class="pbtn" @onclick="() => Turn(1)">▶</button></div>
+<button class="pbtn main" @onclick="() => { if (_k == 3) Done(); else Oops(); }">Это ответ</button>
+@code {
+    int _k;
+    void Turn(int d) { _k = (_k + d) % 26; Synth.Play("tick"); }
+    protected override void Hint() => Say("Конь по-английски N, ферзь Q, ладья R. Первой буквой должна стать Q.");
+}

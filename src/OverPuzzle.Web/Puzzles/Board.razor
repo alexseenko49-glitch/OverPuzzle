@@ -1,0 +1,38 @@
+@* Мини-доска для головоломок *@
+<div class="pboard @Class" style="@Style">
+    @for (int k = 0; k < W * H; k++)
+    {
+        int f = k % W, r = H - 1 - k / W;
+        var s = Riddles.Sq(f, r);
+        <button @key="s" class="@CellClass(s, f + r)" data-s="@s" aria-label="@s" @onclick="() => OnTap.InvokeAsync(s)">
+            @if (f == 0)
+            {
+                <i class="rk">@s[1]</i>
+            }
+            @if (r == 0)
+            {
+                <i class="fl">@s[0]</i>
+            }
+            @if (Piece(s) is string src)
+            {
+                <img src="@src" alt="" draggable="false">
+            }
+            @if (Label?.Invoke(s) is string t)
+            {
+                <u>@t</u>
+            }
+        </button>
+    }
+</div>
+@code {
+    string Style => $"grid-template-columns:repeat({W},1fr);aspect-ratio:{W}/{H}";
+    string CellClass(string s, int sum) => "sq " + (sum % 2 == 0 ? "d " : "l ") + Mark?.Invoke(s);
+    string? Piece(string s) => Pos is not null && Pos.TryGetValue(s, out var p) ? $"assets/tex/{(char.IsUpper(p) ? 'w' : 'b')}{char.ToLowerInvariant(p)}.png" : null;
+    [Parameter] public int W { get; set; } = 8;
+    [Parameter] public int H { get; set; } = 8;
+    [Parameter] public Dictionary<string, char>? Pos { get; set; }
+    [Parameter] public EventCallback<string> OnTap { get; set; }
+    [Parameter] public Func<string, string>? Mark { get; set; }
+    [Parameter] public Func<string, string?>? Label { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+}

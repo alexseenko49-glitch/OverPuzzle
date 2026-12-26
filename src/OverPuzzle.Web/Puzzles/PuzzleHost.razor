@@ -1,0 +1,27 @@
+@implements IDisposable
+<button class="x" aria-label="@Run.LeaveText" @onclick="Ui.Dismiss">×</button>
+<img class="logo64" src="assets/tex/emblem64.png" alt="Шахматы 64">
+<h2>@Run.Info.Title</h2>
+<p class="from">Шахматы 64@(Run.Info.From is null ? "" : " · " + Run.Info.From)</p>
+<CascadingValue Value="this" IsFixed="true"><div><DynamicComponent Type="Run.Info.View" /></div></CascadingValue>
+<div class="pfoot">
+    <button class="pbtn" disabled="@(!Free && Lamps == 0)" @onclick="AskHint">@(Free ? "Подсказка" : Lamps > 0 ? $"Подсказка (лампа × {Lamps})" : $"Подсказка через {60 - _sec} с")</button>
+    @if (Ui.Game.Bag.Contains(Item.Key)) { <button class="pbtn" @onclick="UseKey">Открыть ключом 64</button> }
+    <button class="pbtn" @onclick="Ui.Dismiss">@Run.LeaveText</button>
+</div>
+@code {
+    [Parameter, EditorRequired] public PuzzleRun Run { get; set; } = null!;
+    [Parameter, EditorRequired] public GameUi Ui { get; set; } = null!;
+    Action? _hint; int _sec; bool _over; readonly CancellationTokenSource _stop = new();
+    bool Free => _sec >= 60;
+    int Lamps => Ui.Game.Bag.Count(i => i == Item.Hint);
+    protected override async Task OnInitializedAsync()
+    {
+        try { while (_sec < 60) { await Task.Delay(1000, _stop.Token); _sec++; StateHasChanged(); } } catch (TaskCanceledException) { }
+    }
+    public void SetHint(Action h) => _hint = h;
+    public void Solve() { if (_over || Ui.Puzzle != Run) return; _over = true; Ui.Close(); Run.Done(); }
+    void AskHint() { if (Free || Ui.Game.Spend(Item.Hint)) { Ui.Store(); _hint?.Invoke(); } }
+    void UseKey() { if (!_over && Ui.Game.Spend(Item.Key)) { Synth.Play("ok"); Solve(); } }
+    public void Dispose() { _stop.Cancel(); _stop.Dispose(); }
+}

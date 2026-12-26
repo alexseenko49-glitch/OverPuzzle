@@ -1,0 +1,10 @@
+@inherits PuzzleBase
+<p class="ptext">Обойди конём все 12 клеток. На каждую можно встать только один раз.</p>
+<Board W="4" H="3" Class="small" Pos="@(new() { [_path[^1]] = 'N' })" OnTap="Tap" Label="@(s => _path.IndexOf(s) is var i && i >= 0 && i < _path.Count - 1 ? (i + 1).ToString() : null)" Mark="@(s => (_path.Contains(s) ? "good " : "") + Fx(s))" />
+<div class="prow"><button class="pbtn" @onclick="() => { if (_path.Count > 1 && !Finished) _path.RemoveAt(_path.Count - 1); }">↶ Назад</button><button class="pbtn" @onclick="@(() => { if (!Finished) _path = ["a1"]; })">Сначала</button></div>
+@code {
+    static readonly string[] Tour = ["a1", "c2", "a3", "b1", "d2", "b3", "c1", "d3", "b2", "d1", "c3", "a2"];
+    List<string> _path = ["a1"];
+    void Tap(string s) { if (Finished || _path.Contains(s)) return; if (!Riddles.KnightNear(_path[^1], s)) { Oops(s); return; } _path.Add(s); Synth.Play("step"); if (_path.Count == 12) Done(600); }
+    protected override void Hint() { int i = 0; while (i < _path.Count && _path[i] == Tour[i]) i++; if (i < 12) _path = [.. Tour[..(i + 1)]]; if (_path.Count == 12) Done(600); }
+}

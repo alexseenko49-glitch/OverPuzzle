@@ -1,0 +1,14 @@
+@* Барабаны с буквами *@
+<div class="dials @Class">
+    @for (int k = 0; k < Value.Length; k++)
+    {
+        int i = k;
+        <div class="dial"><button class="pbtn" aria-label="Следующая буква" @onclick="() => Turn(i, 1)">▲</button><b>@Value[i]</b><button class="pbtn" aria-label="Предыдущая буква" @onclick="() => Turn(i, 25)">▼</button></div>
+    }
+</div>
+@code {
+    [Parameter] public string Value { get; set; } = "AAAA";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+    Task Turn(int i, int d) { var c = Value.ToCharArray(); c[i] = (char)('A' + (c[i] - 'A' + d) % 26); Synth.Play("tick"); return ValueChanged.InvokeAsync(new string(c)); }
+}

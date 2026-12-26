@@ -1,0 +1,10 @@
+@inherits PuzzleBase
+<p class="ptext">Каждая строка из 8 цифр это одна английская буква. Начало <b>010</b> значит «буква», а остальные пять цифр её номер в алфавите: 00001 = A, 00010 = B, 00011 = C, 00100 = D…</p>
+<div class="term">@foreach (var c in "KING") { var b = Convert.ToString(c, 2).PadLeft(8, '0'); <div><span>@b[..3]</span>@b[3..]</div> }</div>
+<p class="pnote">веса пяти цифр: 16 · 8 · 4 · 2 · 1</p>
+<Dials @bind-Value="_v" Class="@Fx("")" />
+<button class="pbtn main" @onclick="@(() => { if (_v == "KING") Done(); else Oops(); })">Открыть</button>
+@code {
+    string _v = "AAAA";
+    protected override void Hint() => Say("01011 = 8 + 2 + 1 = 11, это буква K.");
+}

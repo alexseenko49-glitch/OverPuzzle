@@ -1,0 +1,9 @@
+@inherits PuzzleBase
+<p class="ptext">Сколько клеток бьёт @(_p switch { 'N' => "конь", 'B' => "слон", 'R' => "ладья", _ => "король" }) на пустой доске?</p>
+<Board Pos="@(new() { [Riddles.Sq(_f, _r)] = _p })" />
+<div class="prow">@foreach (int v in _opt) { <button class="pbtn @Fx(v.ToString())" disabled="@_off.Contains(v)" @onclick="() => { if (v == _n) Done(); else Oops(v.ToString()); }">@v</button> }</div>
+@code {
+    readonly char _p = "NBRK"[Rnd.Next(4)]; readonly int _f = Rnd.Next(8), _r = Rnd.Next(8); int _n; int[] _opt = []; readonly HashSet<int> _off = [];
+    protected override void OnInitialized() { base.OnInitialized(); _n = Riddles.CountHits(_p, _f, _r); var o = new HashSet<int> { _n }; while (o.Count < 4) { int v = _n + Rnd.Next(-4, 5); if (v > 0) o.Add(v); } _opt = Shuffled(o); }
+    protected override void Hint() { foreach (int v in _opt) if (v != _n && _off.Add(v)) return; }
+}

@@ -1,0 +1,15 @@
+@inherits PuzzleBase
+<p class="ptext">Доскачи конём до звезды ровно за 3 хода.</p>
+<Board W="6" H="6" Pos="@(new() { [_at] = 'N' })" OnTap="Tap" Mark="@(s => (s == _goal && s != _at ? "star " : "") + Fx(s))" />
+<p class="pnote">Осталось ходов: @_left</p>
+@code {
+    string _start = "a1", _at = "a1", _goal = "a1"; int _left = 3; bool _lock; Dictionary<string, int> _d = [];
+    protected override void OnInitialized() { base.OnInitialized(); do { _start = Riddles.Sq(Rnd.Next(6), Rnd.Next(6)); _goal = Riddles.Sq(Rnd.Next(6), Rnd.Next(6)); _d = Riddles.KnightDistance(_goal, 6); } while (_d[_start] != 3); _at = _start; }
+    async Task Tap(string s)
+    {
+        if (_lock || Finished) return; if (!Riddles.KnightNear(_at, s)) { Oops(s); return; }
+        _at = s; _left--; Synth.Play("step"); if (_at == _goal) { Done(400); return; }
+        if (_left > 0) return; _lock = true; Oops(s); await Task.Delay(450); _at = _start; _left = 3; _lock = false;
+    }
+    protected override void Hint() { if (_d.Keys.FirstOrDefault(q => Riddles.KnightNear(_at, q) && _d[q] == _d[_at] - 1) is { } t) Flash(t); }
+}

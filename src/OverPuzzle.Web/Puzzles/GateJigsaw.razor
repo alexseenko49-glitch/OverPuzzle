@@ -1,0 +1,13 @@
+@inherits PuzzleBase
+<p class="ptext">Знак «Шахматы 64» рассыпался. Меняй местами два любых куска, пока он не соберётся.</p>
+<div class="jig @(Finished ? "whole" : "")" style="grid-template-columns:repeat(4,1fr)">
+    @for (int k = 0; k < 12; k++) { int i = k, v = _o[i]; <button class="jt @(i == _sel ? "sel" : "") @(v == i ? "ok" : "")" data-v="@v" aria-label="Кусок @(i + 1)" style="background-position:@(P(v % 4 / 3.0)) @(P(v / 4 / 2.0))" @onclick="() => Tap(i)"></button> }
+</div>
+@code {
+    int[] _o = []; int _sel = -1;
+    static string P(double v) => (v * 100).ToString("0.###") + "%";
+    protected override void OnInitialized() { base.OnInitialized(); do _o = Shuffled(Enumerable.Range(0, 12)); while (_o.Where((v, i) => v == i).Any()); }
+    void Tap(int i) { if (Finished) return; if (_sel < 0) { _sel = i; return; } Swap(_sel, i); }
+    void Swap(int a, int b) { (_o[a], _o[b]) = (_o[b], _o[a]); _sel = -1; Synth.Play("step"); if (_o.Where((v, i) => v != i).Any()) return; Done(900); }
+    protected override void Hint() { int i = Array.FindIndex(_o, v => v != Array.IndexOf(_o, v)); if (i >= 0) Swap(i, Array.IndexOf(_o, i)); }
+}

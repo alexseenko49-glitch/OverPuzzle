@@ -1,0 +1,2 @@
+<MateLine Fen="@_m.Fen" Lines="@([.. _m.Moves.Select(q => new[] { q })])" Text="Найди мат в один ход. Ходят белые." />
+@code { readonly (string Fen, string[] Moves) _m = Riddles.MateInOne[Random.Shared.Next(Riddles.MateInOne.Length)]; }

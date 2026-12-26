@@ -1,0 +1,13 @@
+@inherits PuzzleBase
+@if (!_two)
+{
+    <p class="ptext">Последняя печать, часть 1 из 2. Эти числа записаны только цифрами от 0 до 7. <b>141 = A, 142 = B … 147 = G</b>, а дальше сразу <b>150 = H</b>.</p>
+    <div class="term big">155 141 164 145</div>
+    <Dials @bind-Value="_v" Class="@Fx("")" />
+    <button class="pbtn main" @onclick="@(() => { if (_v == "MATE") { _two = true; Synth.Play("ok"); } else Oops(); })">Дальше</button>
+}
+else { <MateLine Fen="@Riddles.Smothered" Lines="@([["b3g8", "f8g8", "h6f7"]])" Text="Часть 2 из 2. Слово прочитано: MATE. Теперь сделай его. Мат в 2 хода." /> }
+@code {
+    string _v = "AAAA"; bool _two;
+    protected override void Hint() => Say("155 на 12 больше, чем 141 (цифр 8 и 9 не бывает). Значит, это 13-я буква: M.");
+}

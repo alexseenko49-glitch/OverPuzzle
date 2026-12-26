@@ -1,0 +1,17 @@
+@inherits PuzzleBase
+<p class="ptext">В файле записана вся позиция, но одну фигуру на доске кто-то передвинул. Нажми на самозванца.</p>
+<Board Pos="_shown" OnTap="Tap" Mark="@(s => (Finished && s == _to ? "good " : "") + Fx(s))" />
+<div class="file"><header>позиция.txt</header><div><b>белые</b>@List(true)</div><div><b>чёрные</b>@List(false)</div></div>
+@code {
+    readonly Dictionary<string, char> _real = Riddles.Fen(Riddles.Opera); Dictionary<string, char> _shown = []; string _to = "";
+    protected override void OnInitialized()
+    {
+        base.OnInitialized(); var movable = _real.Where(q => q.Value is not ('k' or 'K')).ToArray(); var (from, p) = movable[Rnd.Next(movable.Length)];
+        do _to = Riddles.Sq(Rnd.Next(8), Rnd.Next(1, 7)); while (_real.ContainsKey(_to));
+        _shown = new(_real); _shown.Remove(from); _shown[_to] = p;
+    }
+    static string Name(char p) => char.ToUpperInvariant(p) switch { 'K' => "король", 'Q' => "ферзь", 'R' => "ладья", 'B' => "слон", 'N' => "конь", _ => "пешка" };
+    RenderFragment List(bool white) => @<text>@foreach (var (s, p) in _real.Where(q => char.IsUpper(q.Value) == white).OrderBy(q => "KQRBNP".IndexOf(char.ToUpperInvariant(q.Value)))) { <br>@s @(' ') @Name(p) }</text>;
+    void Tap(string s) { if (!_shown.ContainsKey(s)) return; if (s == _to) Done(600); else Oops(s); }
+    protected override void Hint() => Say(char.IsUpper(_shown[_to]) ? "Самозванец белый." : "Самозванец чёрный.");
+}

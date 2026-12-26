@@ -1,0 +1,15 @@
+@inherits PuzzleBase
+<p class="ptext">Клетки загорятся одна за другой. Повтори порядок.</p>
+<Board W="4" H="4" OnTap="Tap" Mark="Fx" />
+<button class="pbtn" disabled="@_lock" @onclick="Show">Показать ещё раз</button>
+@code {
+    readonly string[] _seq = Shuffled(from f in Enumerable.Range(0, 4) from r in Enumerable.Range(0, 4) select Riddles.Sq(f, r))[..5]; int _i; bool _lock = true;
+    protected override async Task OnInitializedAsync() { await Task.Delay(500); _lock = false; await Show(); }
+    async Task Show() { if (_lock || Finished) return; _lock = true; _i = 0; StateHasChanged(); foreach (var s in _seq) { await Task.Delay(620); Flash(s); Synth.Play("tick"); } await Task.Delay(620); _lock = false; }
+    async Task Tap(string s)
+    {
+        if (_lock || Finished) return; if (s != _seq[_i]) { Oops(s); _i = 0; await Task.Delay(600); await Show(); return; }
+        Flash(s); Synth.Play("tick"); if (++_i == _seq.Length) Done(450);
+    }
+    protected override void Hint() => _ = Show();
+}

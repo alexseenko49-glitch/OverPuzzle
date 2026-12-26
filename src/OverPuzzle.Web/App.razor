@@ -1,0 +1,117 @@
+@implements IDisposable
+@if (_ui is { } u)
+{
+    var g = u.Game; var p = g.P; bool world = g.Phase == Phase.World;
+    @if (u.Playing)
+    {
+        <div id="hud">
+            <div id="where">
+                <b id="coord">@World.Name(p.X, p.Y)</b>
+                <span id="line">@(world ? $"Линия {World.StageOf(p.Y) + 1} из {World.Stages} · ещё {World.H - 1 - p.Y}" : "Дойди до e8")</span>
+                <div id="bar"><i style="width:@Pct(world ? p.Y / (World.H - 1.0) : p.Y / 7.0)"></i></div>
+            </div>
+            <div id="topbtns">
+                <button class="rb @(u.Eye ? "" : "off")" id="bEye" title="Клетки под ударом (V)" @onclick="u.ToggleEye"><img src="@T("ic_eye")" alt="Угрозы"></button>
+                <button class="rb" id="bSnd" title="Звук (M)" @onclick="u.ToggleSound"><img src="@T(Synth.On ? "ic_sound" : "ic_mute")" alt="Звук"></button>
+                <button class="rb" id="bMenu" title="Меню (Esc)" @onclick="() => u.Show(Screen.Pause)"><img src="@T("ic_menu")" alt="Меню"></button>
+            </div>
+            <div id="status">
+                @if (p.Form != 'p') { <span>Ты @GameUi.FormName(p.Form): ходов @p.Left</span> }
+                @if (p.Shield > 0) { <span>Щит × @p.Shield</span> }
+            </div>
+            @if (world) { <button class="rb big" id="bWait" title="Пропустить ход (пробел)" @onclick="u.WaitTurn"><img src="@T("ic_wait")" alt=""><span>Ждать</span></button> }
+            <div id="inv" aria-label="Инвентарь 2 на 2">
+                @for (int k = 0; k < 4; k++)
+                {
+                    int i = k; var it = g.Bag[i];
+                    <button class="@(u.Selected == i ? "sel" : "")" aria-label="@(it is { } a ? GameUi.Items[a].Name : "Пустая ячейка " + (i + 1))" @onclick="() => u.Pick(i)">
+                        <kbd>@(i + 1)</kbd>@if (it is { } b) { <img @key="(i, b)" src="@Icon(b)" alt=""> }
+                    </button>
+                }
+            </div>
+            @if (u.Selected >= 0 && g.Bag[u.Selected] is { } s)
+            {
+                int i = u.Selected;
+                <div id="bubble">
+                    <b>@GameUi.Items[s].Name</b>@GameUi.Items[s].Text
+                    <div class="prow">@if (u.CanUse(i)) { <button class="pbtn main" @onclick="() => u.Use(i)">Использовать</button> }<button class="pbtn" @onclick="() => u.Drop(i)">Выбросить</button></div>
+                </div>
+            }
+        </div>
+    }
+    <div id="menu" class="@(u.Playing ? "away" : "")">
+        <div class="mwrap">
+            <img id="logo" src="@T("title")" alt="OverPuzzle">
+            <p class="tag">Открытый мир шахмат · 64 000 000 клеток</p>
+            <nav>
+                <button class="mb" id="mGo" @onclick="() => u.Begin(false)">@(u.HasSave ? "Продолжить" : "Играть")</button>
+                @if (u.HasSave) { <button class="mb" id="mNew" @onclick="() => u.Show(Screen.ConfirmNew)">Новая игра</button> }
+                <button class="mb" id="mHelp" @onclick="() => u.Show(Screen.Help)">Как играть</button>
+                @if (_full) { <button class="mb" id="mFull" @onclick="Bridge.Full">Во весь экран</button> }
+            </nav>
+            <img class="mark" src="@T("emblem64")" alt="Шахматы 64">
+        </div>
+    </div>
+    <div id="toast" role="status" class="@(u.ToastOn ? "on" : "")">@u.Toast</div>
+    @if (u.Open != Screen.None)
+    {
+        <div id="veil"><div id="card" role="dialog" aria-modal="true" @key="(u.Open, u.Puzzle)">
+            @switch (u.Open)
+            {
+                case Screen.Puzzle when u.Puzzle is { } run: <PuzzleHost Run="run" Ui="u" /> break;
+                case Screen.Reward:
+                    <h2>Ворота открыты</h2><p class="ptext">Как пешка на последней горизонтали, ты получаешь награду. Выбери одну.</p>
+                    <div class="gifts">@foreach (var it in u.Gifts) { @Gift(it, () => u.TakeGift(it)) }</div> break;
+                case Screen.BagFull:
+                    <h2>Инвентарь полон</h2><p class="ptext">Найдено: <em>@GameUi.Items[u.Found].Name</em>. @GameUi.Items[u.Found].Text Что заменить?</p>
+                    <div class="gifts">@for (int k = 0; k < 4; k++) { int i = k; if (g.Bag[i] is { } it) { @Gift(it, () => u.Replace(i)) } }</div>
+                    <button class="pbtn" @onclick="() => u.Replace(-1)">Оставить как есть</button> break;
+                case Screen.Portal:
+                    bool last = u.Stage == World.Stages - 1;
+                    <img class="trophy" src="@T("portal")" alt=""><h2>@(last ? "Последний портал" : "Портал")</h2>
+                    <p class="ptext">@(last ? "Он ведёт почти к краю мира. Останется последний рывок пешкой." : $"Он перенесёт к началу линии {u.Stage + 2}. Можно и пойти пешком: впереди ещё {World.StageLength - World.Gate} рядов с сундуками.")</p>
+                    <div class="prow"><button class="pbtn main" @onclick="() => u.Way(true)">Войти в портал</button><button class="pbtn" @onclick="() => u.Way(false)">Идти пешком</button></div> break;
+                case Screen.Victory:
+                    <img class="trophy" src="@T("trophy")" alt="Кубок"><h2>Победа!</h2>
+                    <p class="ptext">Пешка дошла до последней горизонтали открытого мира и стала ферзём. Тайна «Шахматы 64» раскрыта.</p>
+                    <div class="stats"><span>Ходов</span><b>@g.Stats.Steps</b><span>Съедено фигур</span><b>@g.Stats.Taken</b><span>Решено головоломок</span><b>@g.Stats.Puzzles</b><span>Съели тебя</span><b>@g.Stats.Lost</b><span>Время</span><b>@((int)g.Stats.Seconds / 60) мин @((int)g.Stats.Seconds % 60) с</b></div>
+                    <button class="pbtn main" @onclick="u.ToMenu">В главное меню</button> break;
+                case Screen.Help:
+                    <h2>Как играть</h2>
+                    <ul class="help">
+                        <li>Ты белая пешка. Ходишь на клетку вперёд, с привала можно на две.</li>
+                        <li>Бьёшь только по диагонали. Взятие на проходе тоже работает.</li>
+                        <li>После твоего хода чёрные делают один свой. Красные клетки под ударом.</li>
+                        <li>Стену не пройти прямо: съешь спящую пешку сбоку или стань конём.</li>
+                        <li>Сундуки с головоломками дают предметы. В инвентаре 4 места.</li>
+                        <li>Ворота в конце линии открываются головоломкой, за ними портал.</li>
+                        <li>Если тебя съели, ты вернёшься к последнему привалу. Предметы останутся.</li>
+                        <li>Цель: ряд @World.H, край мира.</li>
+                    </ul>
+                    <p class="ptext"><b>Телефон:</b> нажимай на светящиеся клетки, двумя пальцами меняй масштаб.<br><b>ПК:</b> мышь или стрелки: ↑ вперёд, ← и → бьют по диагонали. Пробел ждать, 1–4 предметы, V угрозы, колесо масштаб.</p>
+                    <button class="pbtn main" @onclick="u.Close">Понятно</button> break;
+                case Screen.Pause:
+                    <h2>Пауза</h2>
+                    <div class="gifts col"><button class="pbtn main" @onclick="u.Close">Продолжить</button><button class="pbtn" @onclick="() => u.Show(Screen.Help)">Как играть</button><button class="pbtn" @onclick="u.ToMenu">В главное меню</button></div> break;
+                case Screen.ConfirmNew:
+                    <h2>Начать заново?</h2><p class="ptext">Текущее путешествие и предметы пропадут.</p>
+                    <div class="prow"><button class="pbtn main" @onclick="() => u.Begin(true)">Да, заново</button><button class="pbtn" @onclick="u.Close">Нет</button></div> break;
+            }
+        </div></div>
+    }
+}
+@code {
+    GameUi? _ui; bool _full;
+    static string T(string n) => $"assets/tex/{n}.png";
+    static string Icon(Item i) => T("it_" + i.ToString().ToLowerInvariant());
+    static string Pct(double v) => (v * 100).ToString("0.##") + "%";
+    RenderFragment Gift(Item it, Action go) => @<button class="gift" @onclick="go"><img src="@Icon(it)" alt=""><b>@GameUi.Items[it].Name</b>@GameUi.Items[it].Text</button>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _full = Bridge.CanFull(); Scene.LoadTextures(); _ui = new(); _ui.Changed += Update; Bridge.Ui = _ui;
+        await Bridge.Start(); await Task.Delay(50); Synth.Prepare();
+    }
+    void Update() => InvokeAsync(StateHasChanged);
+    public void Dispose() { if (_ui is not null) _ui.Changed -= Update; }
+}

@@ -1,0 +1,13 @@
+@inherits PuzzleBase
+<p class="ptext">Открывай по две карточки и найди все пары фигур.</p>
+<div class="pairs">@for (int k = 0; k < 12; k++) { int i = k; <button class="pair @(_ok.Contains(i) ? "up ok" : _up.Contains(i) || _peek ? "up" : "")" aria-label="Карточка @(i + 1)" @onclick="() => Tap(i)"><img src="@Pic(_c[i])" alt=""></button> }</div>
+@code {
+    readonly char[] _c = Shuffled("KQRBNPKQRBNP"); readonly HashSet<int> _ok = []; readonly List<int> _up = []; bool _lock, _peek;
+    async Task Tap(int i)
+    {
+        if (_lock || Finished || _ok.Contains(i) || _up.Contains(i)) return; _up.Add(i); Synth.Play("tick"); if (_up.Count < 2) return;
+        if (_c[_up[0]] == _c[_up[1]]) { _ok.UnionWith(_up); _up.Clear(); if (_ok.Count == 12) Done(500); return; }
+        _lock = true; await Task.Delay(650); _up.Clear(); _lock = false;
+    }
+    protected override async void Hint() { if (_lock) return; _lock = _peek = true; await Task.Delay(1100); _lock = _peek = false; StateHasChanged(); }
+}

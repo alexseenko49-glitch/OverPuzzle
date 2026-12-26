@@ -1,0 +1,15 @@
+@inherits PuzzleBase
+<p class="ptext">В конце письма стояло: <em>P.S. 5132 6418 7753 2846</em>. Это не просто числа, а клетки доски. Нажми их по порядку.</p>
+<Board OnTap="Tap" Label="@(s => _text[s])" Mark="@(s => (Array.IndexOf(Seq, s) is var i && i >= 0 && i < _n ? "good " : "") + Fx(s))" />
+<div class="answer">@Riddles.NumbersWord[.._n].PadRight(8, '·')</div>
+@code {
+    static readonly string[] Seq = [.. Riddles.Numbers.Chunk(2).Select(c => $"{(char)('a' + c[0] - '1')}{c[1]}")];
+    readonly Dictionary<string, string> _text = []; int _n;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized(); const string other = "АВГЖЗКЛМНПРСТУФХЦЧШЭЮЯ";
+        for (int f = 0; f < 8; f++) for (int r = 0; r < 8; r++) { var s = Riddles.Sq(f, r); int i = Array.IndexOf(Seq, s); _text[s] = (i >= 0 ? Riddles.NumbersWord[i] : other[Rnd.Next(other.Length)]).ToString(); }
+    }
+    void Tap(string s) { if (Finished) return; if (s != Seq[_n]) { Oops(s); _n = 0; return; } Synth.Play("tick"); if (++_n == 8) Done(500); }
+    protected override void Hint() => Say("Две цифры на клетку: 51 это пятая вертикаль и первая горизонталь, то есть e1.");
+}

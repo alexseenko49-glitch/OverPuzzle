@@ -1,0 +1,11 @@
+@inherits PuzzleBase
+<p class="ptext">Поставь ещё шесть ферзей так, чтобы никто никого не бил. Двое с золотой рамкой уже на месте. Красные мешают друг другу.</p>
+<Board Pos="@_q.ToDictionary(s => s, _ => 'Q')" OnTap="Tap" Mark="@(s => (_fix.Contains(s) ? "fix " : "") + (_q.Contains(s) && _q.Any(t => t != s && Riddles.QueenHits(s, t)) ? "bad" : ""))" />
+<p class="pnote">Ферзей: @_q.Count из 8</p>
+@code {
+    string[] _fix = []; HashSet<string> _q = [];
+    protected override void OnInitialized() { base.OnInitialized(); _fix = ((string[][])[["a5", "b1"], ["d8", "g3"], ["c7", "h4"]])[Rnd.Next(3)]; _q = [.. _fix]; }
+    void Tap(string s) { if (Finished || _fix.Contains(s)) return; if (!_q.Remove(s) && _q.Count < 8) _q.Add(s); Synth.Play("step"); Check(); }
+    void Check() { if (_q.Count == 8 && !_q.Any(a => _q.Any(b => a != b && Riddles.QueenHits(a, b)))) Done(600); }
+    protected override void Hint() { var sol = Riddles.SolveQueens(_fix)!; _q.IntersectWith(sol); if (sol.Find(s => !_q.Contains(s)) is { } n) _q.Add(n); Check(); }
+}

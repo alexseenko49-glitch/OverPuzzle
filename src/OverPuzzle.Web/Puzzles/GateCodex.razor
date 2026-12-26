@@ -1,0 +1,13 @@
+@inherits PuzzleBase
+<p class="ptext">В этой книге вместо букв фигуры. Два слова уже разгаданы. Прочитай третье.</p>
+<div class="codex"><div>@Word("ШАХ")<b>ШАХ</b></div><div>@Word("МАТ")<b>МАТ</b></div><div class="ask">@Word(Goal)<b>?</b></div></div>
+<div class="answer @Fx("")">@_a.PadRight(Goal.Length, '·')</div>
+<div class="keys">@foreach (var c in Map.Keys.Order()) { <button class="pbtn" @onclick="() => Add(c)">@c</button> }<button class="pbtn" aria-label="Стереть" @onclick="@(() => { if (_a != "") _a = _a[..^1]; })">⌫</button></div>
+@code {
+    const string Goal = "ШАХТА";
+    static readonly Dictionary<char, char> Map = new() { ['Ш'] = 'K', ['А'] = 'Q', ['Х'] = 'R', ['М'] = 'B', ['Т'] = 'N', ['О'] = 'P', ['Д'] = 'k', ['Р'] = 'q' };
+    string _a = "";
+    RenderFragment Word(string w) => @<span class="glyphs">@foreach (var c in w) { <img src="@Pic(Map[c])" alt=""> }</span>;
+    void Add(char c) { if (Finished) return; _a += c; Synth.Play("tick"); if (_a.Length < Goal.Length) return; if (_a == Goal) Done(400); else { Oops(); _a = ""; } }
+    protected override void Hint() => Say("Первая фигура та же, что в начале слова ШАХ.");
+}

@@ -1,0 +1,10 @@
+@inherits PuzzleBase
+<p class="ptext">Нажатие переключает клетку и её соседей крестом, как ходит ладья. Погаси все знаки.</p>
+<div class="lamps">@for (int k = 0; k < 9; k++) { int i = k; <button class="lamp @(_on[i] ? "on" : "") @Fx(i.ToString())" aria-label="Клетка @(i + 1)" @onclick="() => Tap(i)"></button> }</div>
+@code {
+    readonly bool[] _on = new bool[9]; HashSet<int> _need = [];
+    protected override void OnInitialized() { base.OnInitialized(); _need = [.. Shuffled(Enumerable.Range(0, 9))[..4]]; foreach (int i in _need) Press(i); }
+    void Press(int i) { int x = i % 3, y = i / 3; foreach (var (p, q) in ((int, int)[])[(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) if (x + p is >= 0 and < 3 && y + q is >= 0 and < 3) _on[(y + q) * 3 + x + p] ^= true; }
+    void Tap(int i) { if (Finished) return; Press(i); if (!_need.Remove(i)) _need.Add(i); Synth.Play("step"); if (!_on.Contains(true)) Done(450); }
+    protected override void Hint() { if (_need.Count > 0) Flash(_need.First().ToString()); }
+}

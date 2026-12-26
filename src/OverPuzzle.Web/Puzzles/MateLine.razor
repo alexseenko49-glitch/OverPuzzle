@@ -1,0 +1,24 @@
+@* Решение ходами: наши ходы и ответы чёрных подряд, например b3b8 d7b8 d1d8 *@
+@inherits PuzzleBase
+<p class="ptext">@Text</p>
+<Board Pos="_pos" OnTap="Tap" Mark="@(s => (s == _sel ? "sel " : s == _good ? "good " : "") + Fx(s))" />
+@code {
+    [Parameter, EditorRequired] public string Fen { get; set; } = "";
+    [Parameter, EditorRequired] public string[][] Lines { get; set; } = [];
+    [Parameter] public string Text { get; set; } = "";
+    Dictionary<string, char> _pos = []; string? _sel, _good; int _step; bool _lock; string[][] _alive = [];
+    protected override void OnInitialized() { base.OnInitialized(); _pos = Riddles.Fen(Fen); _alive = Lines; }
+    async Task Tap(string s)
+    {
+        if (_lock || Finished) return;
+        if (_pos.TryGetValue(s, out var p) && char.IsUpper(p)) { _sel = s; return; }
+        if (_sel is null) return;
+        var mv = _sel + s; _sel = null; var ok = _alive.Where(l => l[_step] == mv).ToArray();
+        if (ok.Length == 0) { Oops(s); return; }
+        _alive = ok; Go(mv); _step++;
+        if (_step >= _alive[0].Length) { _good = s; Done(600); return; }
+        _lock = true; await Task.Delay(520); Go(_alive[0][_step++]); _lock = false;
+    }
+    void Go(string m) { var (a, z) = (m[..2], m[2..]); _pos[z] = _pos[a]; _pos.Remove(a); Synth.Play("step"); Flash(z, "hit", 350); }
+    protected override void Hint() { if (_step < _alive[0].Length) Flash(_alive[0][_step][..2]); }
+}
