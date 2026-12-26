@@ -54,7 +54,8 @@ jobs:
       - run: dotnet workload install android
       - run: dotnet build src/OverPuzzle.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=true
       - run: dotnet publish src/OverPuzzle.Android -c Release -o out && cp out/*-Signed.apk OverPuzzle.apk && ls -la OverPuzzle.apk
-      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Запустить на эмуляторе и сыграть первый ход
         uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, script: bash tests/android.sh }
@@ -67,5 +68,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-      - run: gh release create "v${{ inputs.version }}" windows/out/OverPuzzle.exe android/OverPuzzle.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OverPuzzle ${{ inputs.version }}" --notes "Windows 10/11 (64 бита): OverPuzzle.exe. Телефон Android 7 и новее: OverPuzzle.apk."
+      - run: |
+          gh release create "v${{ inputs.version }}" windows/out/OverPuzzle.exe android/OverPuzzle.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OverPuzzle ${{ inputs.version }}" --notes "Windows 10/11 (64 бита): OverPuzzle.exe. Телефон Android 7 и новее: OverPuzzle.apk."
         env: { GH_TOKEN: "${{ github.token }}" }
